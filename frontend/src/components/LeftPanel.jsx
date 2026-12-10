@@ -6,6 +6,7 @@ import {
   getActiveSettings,
   getEquipment,
   getMachines,
+  getOvens,
   machineDown,
   machineUp,
   importMachinesCsv,
@@ -50,6 +51,7 @@ export default function LeftPanel({ ovens = [] }) {
   const [dbError, setDbError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [importDialogOpen, setImportDialogOpen] = useState(false);
   // доступность печей по номерам: из живого API (unavailable) с локальной подсветкой
   const [unavailable, setUnavailable] = useState({});
   const fileRef = useRef(null);
@@ -177,13 +179,27 @@ export default function LeftPanel({ ovens = [] }) {
         const state = await importStateFile(file);
         setMessage(`Состояние батареи загружено: ${state.simMinutes} мин симуляции, симуляция на паузе`);
         await logOperatorAction('Загружено состояние батареи из файла', 'SIMULATOR_IMPORT_STATE').catch(() => {});
+        const [equipmentList, machinesList, ovensList] = await Promise.all([
+          getEquipment(), getMachines(), getOvens(),
+        ]);
+        setEquipment(equipmentList);
+        setMachineUnavailable(Object.fromEntries(machinesList.map((item) => [item.code, Boolean(item.down)])));
+        setUnavailable(Object.fromEntries(ovensList.map((item) => [
+          item.number, item.state === 'unavailable' || item.state === 'OUT_OF_SERIES',
+        ])));
       } else {
         const result = fileKind.current === 'machines'
           ? await importMachinesCsv(file)
           : await importOvensCsv(file);
         setMessage(result.summary);
-        const list = await getEquipment();
+        const [list, machinesList, ovensList] = await Promise.all([
+          getEquipment(), getMachines(), getOvens(),
+        ]);
         setEquipment(list);
+        setMachineUnavailable(Object.fromEntries(machinesList.map((item) => [item.code, Boolean(item.down)])));
+        setUnavailable(Object.fromEntries(ovensList.map((item) => [
+          item.number, item.state === 'unavailable' || item.state === 'OUT_OF_SERIES',
+        ])));
       }
     } catch (e) {
       setMessage(`Ошибка: ${e.message}`);
@@ -195,6 +211,7 @@ export default function LeftPanel({ ovens = [] }) {
 
   const pickFile = (kind) => {
     fileKind.current = kind;
+    setImportDialogOpen(false);
     (kind === 'state' ? stateFileRef : fileRef).current?.click();
   };
 
@@ -291,11 +308,12 @@ export default function LeftPanel({ ovens = [] }) {
           <button onClick={handleGenerate} disabled={busy} className="w-full bg-[#2563EB] text-white rounded-md p-2.5 text-[13px] font-semibold shadow-sm hover:bg-blue-700 active:bg-blue-800 transition-colors disabled:opacity-60">{busy ? 'Формирую…' : 'Сформировать график'}</button>
           {message && <div className="text-[11px] text-slate-500">{message}</div>}
           <div className="flex gap-2.5">
-            <button onClick={() => pickFile('ovens')} disabled={busy} className="flex-1 border border-slate-200 bg-white rounded-md p-2 text-[13px] font-semibold text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-60">Загрузить данные</button>
+            <button onClick={() => setImportDialogOpen(true)} disabled={busy}
+              className="flex-1 border border-blue-200 bg-blue-50 text-blue-700 rounded-md p-2 text-[13px] font-semibold hover:bg-blue-100 transition-colors disabled:opacity-60">
+              Импорт данных
+            </button>
             <a href={stateExportUrl} title="Выгрузить состояние батареи в файл JSON"
-              className="flex-1 border border-slate-200 bg-white rounded-md p-2 text-[13px] font-semibold text-slate-600 hover:bg-slate-50 transition-colors text-center">Выгрузить</a>
-            <button onClick={() => pickFile('state')} disabled={busy} title="Загрузить состояние батареи из файла"
-              className="flex-1 border border-slate-200 bg-white rounded-md p-2 text-[13px] font-semibold text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-60">Восстановить</button>
+              className="flex-1 border border-slate-200 bg-white rounded-md p-2 text-[13px] font-semibold text-slate-600 hover:bg-slate-50 transition-colors text-center">Экспорт состояния</a>
           </div>
           <button onClick={exportResults} className="w-full border border-slate-200 bg-white rounded-md p-2 text-[13px] font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
             Выгрузка результатов (CSV)
@@ -306,8 +324,7 @@ export default function LeftPanel({ ovens = [] }) {
       <div className="bg-slate-50/80 p-5 border-t border-slate-200">
         <div className="flex justify-between items-center mb-3">
           <h3 className="font-bold text-[13px] text-slate-800">Справочник оборудования</h3>
-          <button onClick={() => pickFile('machines')} disabled={busy} title="Импорт справочника машин из CSV (docs/04 §3)"
-            className="text-blue-600 text-[11px] border border-blue-200 px-2.5 py-0.5 rounded-md bg-blue-50 hover:bg-blue-100 font-medium">Импорт CSV</button>
+
         </div>
         <table className="w-full text-[11px] text-left">
           <thead className="text-slate-400 border-b border-slate-200">
@@ -331,6 +348,41 @@ export default function LeftPanel({ ovens = [] }) {
           </tbody>
         </table>
       </div>
+
+      {importDialogOpen && (
+        <div className="absolute inset-0 z-30 bg-slate-900/35 flex items-center justify-center p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="import-title"
+            className="w-full max-w-[360px] rounded-xl bg-white shadow-xl border border-slate-200 p-4">
+            <div className="flex items-start justify-between gap-3 mb-3">
+              <div>
+                <h3 id="import-title" className="font-bold text-[15px] text-slate-800">Импорт данных</h3>
+                <p className="text-[11px] text-slate-500 mt-1">Выберите тип загружаемого файла.</p>
+              </div>
+              <button type="button" onClick={() => setImportDialogOpen(false)}
+                className="text-slate-400 hover:text-slate-700 text-xl leading-none" aria-label="Закрыть">×</button>
+            </div>
+            <div className="space-y-2">
+              <button type="button" onClick={() => pickFile('ovens')}
+                className="w-full text-left rounded-lg border border-slate-200 p-3 hover:bg-slate-50">
+                <span className="block text-[13px] font-semibold text-slate-700">CSV — справочник печей</span>
+                <span className="block text-[11px] text-slate-500 mt-0.5">Импорт файла ovens.csv</span>
+              </button>
+              <button type="button" onClick={() => pickFile('machines')}
+                className="w-full text-left rounded-lg border border-slate-200 p-3 hover:bg-slate-50">
+                <span className="block text-[13px] font-semibold text-slate-700">CSV — справочник машин</span>
+                <span className="block text-[11px] text-slate-500 mt-0.5">Импорт файла machines.csv</span>
+              </button>
+              <button type="button" onClick={() => pickFile('state')}
+                className="w-full text-left rounded-lg border border-amber-200 bg-amber-50/60 p-3 hover:bg-amber-50">
+                <span className="block text-[13px] font-semibold text-slate-700">JSON — состояние симулятора</span>
+                <span className="block text-[11px] text-slate-600 mt-0.5">Заменит текущее состояние модели снимком из файла. После загрузки симуляция будет на паузе.</span>
+              </button>
+            </div>
+            <button type="button" onClick={() => setImportDialogOpen(false)}
+              className="w-full mt-3 rounded-md border border-slate-200 p-2 text-[12px] font-semibold text-slate-600 hover:bg-slate-50">Отмена</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

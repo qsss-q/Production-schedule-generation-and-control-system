@@ -12,7 +12,7 @@ const ModalOverlay = ({ children, onClose }) => (
 // Сравнение алгоритмов на одном входе: бэкенд делает офлайн-реплей B1/B2/B3
 // с одной и той же точки (тот же снимок батареи и seed), случайные отказы
 // за окном сравнения выключены. Метрики — docs/05 §6.
-const LiveAlgorithmModal = ({ onClose, onExperiment }) => {
+const LiveAlgorithmModal = ({ onClose, onExperiment, enableExperiment = false }) => {
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
 
@@ -37,7 +37,7 @@ const LiveAlgorithmModal = ({ onClose, onExperiment }) => {
       <div className="bg-white rounded-2xl shadow-xl w-[720px] max-w-[95vw] relative p-7 max-h-[90vh] overflow-y-auto">
         <button onClick={onClose} className="absolute top-4 right-4 text-slate-500 hover:text-slate-800" aria-label="Закрыть">✕</button>
         <h2 className="text-[17px] font-bold text-slate-800 mb-2">Сравнение алгоритмов планирования</h2>
-        <button type="button" onClick={onExperiment} className="mb-3 border border-blue-200 bg-blue-50 text-blue-700 rounded-md px-3 py-2 text-xs font-semibold">Лабораторный эксперимент →</button>
+        {enableExperiment && <button type="button" onClick={onExperiment} className="mb-3 border border-blue-200 bg-blue-50 text-blue-700 rounded-md px-3 py-2 text-xs font-semibold">Лабораторный эксперимент →</button>}
   
         {error && <div className="text-[12px] text-red-600 mb-4">Ошибка сравнения: {error}</div>}
         {!result && !error && <div className="text-[13px] text-slate-400 py-8 text-center">Считаю реплей трёх алгоритмов…</div>}
@@ -83,9 +83,9 @@ const LiveAlgorithmModal = ({ onClose, onExperiment }) => {
 };
 
 // Старое сравнение сохранено; лабораторный режим не использует рабочий снимок.
-export const AlgorithmModal = ({ onClose }) => {
+export const AlgorithmModal = ({ onClose, enableExperiment = false }) => {
   const [lab, setLab] = useState(false);
-  if (!lab) return <LiveAlgorithmModal onClose={onClose} onExperiment={() => setLab(true)} />;
+  if (!enableExperiment || !lab) return <LiveAlgorithmModal onClose={onClose} onExperiment={() => setLab(true)} enableExperiment={enableExperiment} />;
   return <ModalOverlay onClose={onClose}>
     <div className="bg-white rounded-2xl shadow-xl w-[960px] max-w-[90vw] relative p-6 max-h-[90vh] overflow-y-auto">
       <button onClick={onClose} className="absolute top-4 right-4 text-slate-500" aria-label="Закрыть">✕</button>

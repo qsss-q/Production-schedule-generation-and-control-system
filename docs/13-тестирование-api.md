@@ -52,12 +52,12 @@ docker compose up --build -d
 .\scripts\smoke-api.ps1
 ```
 
-Скрипт выполняет безопасные GET-запросы к OpenAPI и основным группам API. Он проверяет, что frontend-independent backend доступен на `http://localhost:8080` и основные read endpoints отвечают 2xx.
+Скрипт выполняет безопасные GET-запросы к OpenAPI и основным группам API. Он проверяет, что frontend-independent backend доступен на `http://localhost:5174` и основные read endpoints отвечают 2xx.
 
 Если backend опубликован на другом адресе/порту:
 
 ```powershell
-.\scripts\smoke-api.ps1 -BaseUrl "http://localhost:8081"
+.\scripts\smoke-api.ps1 -BaseUrl "http://localhost:5174"
 ```
 
 ## Что не доказывает именно MockMvc-контрактный набор

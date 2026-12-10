@@ -110,7 +110,7 @@ export default function App() {
         {/* Если бэкенд недоступен или действие не удалось — показываем причину, а не пустой экран */}
         {problem && (
           <div className="bg-red-50 border-b border-red-200 text-red-700 text-[12px] px-6 py-2 flex-shrink-0">
-            {error ? `Нет связи с бэкендом (${problem}). Проверьте, что запущен docker compose, адрес localhost:8080.` : `Ошибка: ${problem}`}
+            {error ? `Нет связи с бэкендом (${problem}). Проверьте, что запущен docker compose, адрес http://localhost:5174.` : `Ошибка: ${problem}`}
           </div>
         )}
 
@@ -128,7 +128,7 @@ export default function App() {
       {isRightPanelOpen && <RightSidebar onClose={() => setRightPanelOpen(false)} events={events} state={state} />}
       
       {isAnalyticsOpen && <AnalyticsModal onClose={() => setAnalyticsOpen(false)} analytics={analytics} state={state} battery={battery} />}
-      {isAlgoModalOpen && <AlgorithmModal onClose={() => setAlgoModalOpen(false)} analytics={analytics} />}
+      {isAlgoModalOpen && <AlgorithmModal onClose={() => setAlgoModalOpen(false)} analytics={analytics} enableExperiment={import.meta.env.VITE_ENABLE_ALGORITHM_EXPERIMENT === 'true'} />}
       {isSimModalOpen && <SimulatorModal onClose={() => setSimModalOpen(false)} state={state} onState={applyState} />}
     </div>
   );

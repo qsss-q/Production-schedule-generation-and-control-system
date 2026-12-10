@@ -7,6 +7,8 @@ COPY package.json package-lock.json ./
 RUN npm ci || (rm -rf node_modules && npm install)
 
 COPY . .
+ARG VITE_ENABLE_ALGORITHM_EXPERIMENT=false
+ENV VITE_ENABLE_ALGORITHM_EXPERIMENT=$VITE_ENABLE_ALGORITHM_EXPERIMENT
 RUN npm run build
 
 # Этап 2: раздача готовой статики через nginx (+ прокси запросов /api на бэкенд)

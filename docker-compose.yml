@@ -8,7 +8,7 @@ services:
     environment:
       POSTGRES_DB: coke_factory_db
       POSTGRES_USER: dev_operator
-      POSTGRES_PASSWORD: 123456
+      POSTGRES_PASSWORD:  ${POSTGRES_PASSWORD:?Скопируйте .env.example в .env и задайте POSTGRES_PASSWORD}
     ports:
       - "5432:5432"
     volumes:
@@ -38,6 +38,8 @@ services:
     build:
       # Фронт лежит в этом же репозитории, в папке frontend/.
       context: ./frontend
+      args:
+        VITE_ENABLE_ALGORITHM_EXPERIMENT: "false"
     container_name: coke_factory_front
     ports:
       - "5173:80"

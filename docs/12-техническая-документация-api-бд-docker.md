@@ -159,8 +159,8 @@ flowchart TD
 
 Документация Swagger доступна по адресу:
 
-- `http://localhost:8080/swagger-ui.html`
-- OpenAPI JSON: `http://localhost:8080/v3/api-docs`
+- `http://localhost:5174/swagger-ui.html`
+- OpenAPI JSON: `http://localhost:5174/v3/api-docs`
 
 ## 2.2. API симулятора — `/api/v1`
 
@@ -794,9 +794,9 @@ docker compose up --build
 
 Адреса:
 
-- frontend: `http://localhost:5173`;
-- backend: `http://localhost:8080`;
-- Swagger UI: `http://localhost:8080/swagger-ui.html`;
+- frontend: `http://localhost:5174`;
+- backend: `http://localhost:5174`;
+- Swagger UI: `http://localhost:5174/swagger-ui.html`;
 - PostgreSQL с хоста: `localhost:5432`.
 
 Логи:

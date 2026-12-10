@@ -13,14 +13,14 @@ Copy-Item .env.example .env
 Задать собственный локальный пароль PostgreSQL в `.env`. Затем:
 
 ```powershell
-docker compose -f compose.experiment.yml up --build -d
-docker compose -f compose.experiment.yml logs -f coke-app
+docker compose up --build -d
+docker compose logs -f coke-app
 ```
 
-Открыть http://localhost:5174. Backend: http://localhost:8081. Swagger: http://localhost:8081/swagger-ui.html.
+Открыть http://localhost:5174. Интерфейс, API и Swagger доступны через один адрес: Swagger — http://localhost:5174/swagger-ui.html. Backend и PostgreSQL доступны только внутри Docker-сети.
 Нажать «Алго» → «Лабораторный эксперимент» → выбрать 30, 60 или 120 мин → «Запустить эксперимент». Появятся две диаграммы, таблица и кнопка «Выгрузить CSV». Кнопка возврата открывает прежнее сравнение текущего состояния.
 
-Остановка: `docker compose -f compose.experiment.yml down` (без `-v`, чтобы сохранить данные). Не использовать обычный docker-compose.yml одновременно с экспериментальным без необходимости. У лаборатории отдельное имя проекта evraz-lab, отдельный том и порты, БД не публикуется на хост.
+Остановка только эксперимента: `docker compose -f compose.experiment.yml down` (без `-v`, чтобы сохранить данные). Экспериментальная сборка запускается отдельно от основной через `compose.experiment.yml`. У стека имя проекта `evraz-lab` и отдельный том `lab_postgres_data`; на хост опубликованы frontend-порт 5174 и backend-порт 8081. Основная версия запускается отдельно командой `docker compose up --build -d`: frontend `http://localhost:5173`, backend `http://localhost:8080`; она использует другой том PostgreSQL (`postgres_data`). Эксперимент открывается на `http://localhost:5174` и использует `lab_postgres_data`.
 
 ## Методика
 
@@ -50,7 +50,7 @@ java -cp $classes ExperimentSmoke
 Проверка HTTP после запуска Docker:
 
 ```powershell
-$r = Invoke-RestMethod -Method Post -Uri 'http://localhost:8081/api/v1/experiments/algorithms?failureMin=60'
+$r = Invoke-RestMethod -Method Post -Uri 'http://localhost:5174/api/v1/experiments/algorithms?failureMin=60'
 $r.data.rows | Format-Table code, discharges, ownLate, commonLate, intervalStdMin, ovenWaitMin, violations
 ```
 
@@ -79,4 +79,4 @@ git push -u origin main
 
 Ранее: `frontend/src/components/LeftPanel.jsx`, `TimeScale.jsx`, `frontend/src/api/client.js` — исключение выбора приоритетов, нейтральное значение 1. Серверная обработка приоритетов не удалялась.
 
-Новые файлы: AlgorithmExperiment.java, AlgorithmExperimentController.java, AlgorithmExperimentTest.java, AlgorithmExperiment.jsx, compose.experiment.yml, scripts/experiment/*, EXPERIMENT_README.md. Изменены лишь точки подключения: Modals.jsx и api/client.js. Существующие алгоритмы, Simulator.java, Metrics.java, миграции БД, рабочая аналитика и старый compose не изменены.
+Новые файлы: AlgorithmExperiment.java, AlgorithmExperimentController.java, AlgorithmExperimentTest.java, AlgorithmExperiment.jsx, docker-compose.yml, scripts/experiment/*, EXPERIMENT_README.md. Изменены лишь точки подключения: Modals.jsx и api/client.js. Существующие алгоритмы, Simulator.java, Metrics.java, миграции БД, рабочая аналитика и старый compose не изменены.
