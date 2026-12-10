@@ -1,0 +1,11 @@
+.git
+.idea
+*.iml
+.gradle
+build
+simulator/.gradle
+simulator/build
+frontend
+HELP.md
+документы
+.env
